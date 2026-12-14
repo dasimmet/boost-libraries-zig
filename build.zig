@@ -307,7 +307,7 @@ pub fn boostLibraries(b: *std.Build, config: Config) *std.Build.Step.Compile {
     if (lib.rootModuleTarget().abi == .msvc)
         lib.root_module.link_libc = true
     else {
-        lib.root_module.addCMacro("_GNU_SOURCE", "");
+        lib.root_module.addCMacro("_GNU_SOURCE", "1");
         lib.root_module.link_libcpp = true;
     }
     return lib;
