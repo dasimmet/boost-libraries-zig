@@ -543,13 +543,10 @@ fn buildFileSystem(b: *std.Build, obj: *std.Build.Step.Compile) void {
 }
 
 fn buildContext(b: *std.Build, obj: *std.Build.Step.Compile) void {
-    const contextPath = (b.lazyDependency("context", .{}) orelse return).path("src");
-    const ctxPath = contextPath.dependency.sub_path;
-    obj.root_module.addIncludePath(.{
-        .cwd_relative = b.pathJoin(&.{ ctxPath, "asm" }),
-    }); // common.h
+    const ctxPath = (b.lazyDependency("context", .{}) orelse return).path("src");
+    obj.root_module.addIncludePath(ctxPath.path(b, "asm")); // common.h
     obj.root_module.addCSourceFiles(.{
-        .root = contextPath,
+        .root = ctxPath,
         .files = &.{
             "continuation.cpp",
             "fiber.cpp",
@@ -559,12 +556,8 @@ fn buildContext(b: *std.Build, obj: *std.Build.Step.Compile) void {
 
     obj.root_module.addCSourceFile(.{
         .file = switch (obj.rootModuleTarget().os.tag) {
-            .windows => .{
-                .cwd_relative = b.pathJoin(&.{ ctxPath, "windows/stack_traits.cpp" }),
-            },
-            else => .{
-                .cwd_relative = b.pathJoin(&.{ ctxPath, "posix/stack_traits.cpp" }),
-            },
+            .windows => ctxPath.path(b, "windows/stack_traits.cpp"),
+            else => ctxPath.path(b, "posix/stack_traits.cpp"),
         },
         .flags = cxxFlags,
     });
@@ -578,123 +571,123 @@ fn buildContext(b: *std.Build, obj: *std.Build.Step.Compile) void {
         .arm => switch (obj.rootModuleTarget().os.tag) {
             .windows => {
                 if (obj.rootModuleTarget().abi == .msvc) {
-                    obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_arm_aapcs_pe_armasm.asm" }) });
-                    obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_arm_aapcs_pe_armasm.asm" }) });
-                    obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_arm_aapcs_pe_armasm.asm" }) });
+                    obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_arm_aapcs_pe_armasm.asm"));
+                    obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_arm_aapcs_pe_armasm.asm"));
+                    obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_arm_aapcs_pe_armasm.asm"));
                 }
             },
             .macos => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_arm_aapcs_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_arm_aapcs_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_arm_aapcs_macho_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_arm_aapcs_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_arm_aapcs_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_arm_aapcs_macho_gas.S"));
             },
             else => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_arm_aapcs_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_arm_aapcs_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_arm_aapcs_elf_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_arm_aapcs_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_arm_aapcs_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_arm_aapcs_elf_gas.S"));
             },
         },
         .aarch64 => switch (obj.rootModuleTarget().os.tag) {
             .windows => {
                 if (obj.rootModuleTarget().abi == .msvc) {
-                    obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_arm64_aapcs_pe_armasm.asm" }) });
-                    obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_arm64_aapcs_pe_armasm.asm" }) });
-                    obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_arm64_aapcs_pe_armasm.asm" }) });
+                    obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_arm64_aapcs_pe_armasm.asm"));
+                    obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_arm64_aapcs_pe_armasm.asm"));
+                    obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_arm64_aapcs_pe_armasm.asm"));
                 }
             },
             .macos => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_arm64_aapcs_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_arm64_aapcs_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_arm64_aapcs_macho_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_arm64_aapcs_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_arm64_aapcs_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_arm64_aapcs_macho_gas.S"));
             },
             else => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_arm64_aapcs_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_arm64_aapcs_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_arm64_aapcs_elf_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_arm64_aapcs_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_arm64_aapcs_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_arm64_aapcs_elf_gas.S"));
             },
         },
         .riscv64 => {
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_riscv64_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_riscv64_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_riscv64_sysv_elf_gas.S" }) });
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_riscv64_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_riscv64_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_riscv64_sysv_elf_gas.S"));
         },
         .x86 => switch (obj.rootModuleTarget().os.tag) {
             .windows => {
                 // @panic("undefined symbol:{j/m/o}-fcontext");
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_i386_ms_pe_clang_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_i386_ms_pe_clang_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_i386_ms_pe_clang_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_i386_ms_pe_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_i386_ms_pe_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_i386_ms_pe_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_i386_ms_pe_clang_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_i386_ms_pe_clang_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_i386_ms_pe_clang_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_i386_ms_pe_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_i386_ms_pe_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_i386_ms_pe_gas.S"));
             },
             .macos => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_i386_x86_64_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_i386_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_i386_x86_64_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_i386_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_i386_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_i386_x86_64_sysv_macho_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_i386_x86_64_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_i386_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_i386_x86_64_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_i386_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_i386_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_i386_x86_64_sysv_macho_gas.S"));
             },
             else => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_i386_sysv_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_i386_sysv_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_i386_sysv_elf_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_i386_sysv_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_i386_sysv_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_i386_sysv_elf_gas.S"));
             },
         },
         .x86_64 => switch (obj.rootModuleTarget().os.tag) {
             .windows => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_x86_64_ms_pe_clang_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_x86_64_ms_pe_clang_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_x86_64_ms_pe_clang_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_x86_64_ms_pe_clang_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_x86_64_ms_pe_clang_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_x86_64_ms_pe_clang_gas.S"));
             },
             .macos => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_i386_x86_64_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_x86_64_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_i386_x86_64_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_x86_64_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_x86_64_sysv_macho_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_i386_x86_64_sysv_macho_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_i386_x86_64_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_x86_64_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_i386_x86_64_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_x86_64_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_x86_64_sysv_macho_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_i386_x86_64_sysv_macho_gas.S"));
             },
             else => {
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_x86_64_sysv_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_x86_64_sysv_elf_gas.S" }) });
-                obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_x86_64_sysv_elf_gas.S" }) });
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_x86_64_sysv_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_x86_64_sysv_elf_gas.S"));
+                obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_x86_64_sysv_elf_gas.S"));
             },
         },
         .s390x => {
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_s390x_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_s390x_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_s390x_sysv_elf_gas.S" }) });
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_s390x_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_s390x_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_s390x_sysv_elf_gas.S"));
         },
         .mips, .mipsel => {
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_mips32_o32_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_mips32_o32_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_mips32_o32_elf_gas.S" }) });
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_mips32_o32_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_mips32_o32_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_mips32_o32_elf_gas.S"));
         },
         .mips64, .mips64el => {
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_mips64_n64_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_mips64_n64_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_mips64_n64_elf_gas.S" }) });
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_mips64_n64_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_mips64_n64_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_mips64_n64_elf_gas.S"));
         },
         .loongarch64 => {
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_loongarch64_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_loongarch64_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_loongarch64_sysv_elf_gas.S" }) });
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_loongarch64_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_loongarch64_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_loongarch64_sysv_elf_gas.S"));
         },
         .powerpc => {
             obj.root_module.addCSourceFile(.{
-                .file = .{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/tail_ontop_ppc32_sysv.cpp" }) },
+                .file = ctxPath.path(b, "asm/tail_ontop_ppc32_sysv.cpp"),
                 .flags = cxxFlags,
             });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_ppc32_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_ppc32_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_ppc32_sysv_elf_gas.S" }) });
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_ppc32_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_ppc32_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_ppc32_sysv_elf_gas.S"));
         },
         .powerpc64 => {
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/jump_ppc64_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/make_ppc64_sysv_elf_gas.S" }) });
-            obj.root_module.addAssemblyFile(.{ .cwd_relative = b.pathJoin(&.{ ctxPath, "asm/ontop_ppc64_sysv_elf_gas.S" }) });
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/jump_ppc64_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/make_ppc64_sysv_elf_gas.S"));
+            obj.root_module.addAssemblyFile(ctxPath.path(b, "asm/ontop_ppc64_sysv_elf_gas.S"));
         },
         else => @panic("Invalid arch"),
     }
