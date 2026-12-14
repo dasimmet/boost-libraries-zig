@@ -7,9 +7,7 @@ pub fn build(b: *std.Build) void {
     const boost_dep = b.dependency("boost", .{
         .target = target,
         .optimize = optimize,
-        .cobalt = true,
-        .stacktrace = true,
-        .serialization = true,
+        .all = true,
     });
 
     inline for (&.{
