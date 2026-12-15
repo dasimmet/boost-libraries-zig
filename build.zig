@@ -880,16 +880,47 @@ fn buildIOStreams(b: *std.Build, obj: *std.Build.Step.Compile) void {
     obj.root_module.addCSourceFiles(.{
         .root = iostreamPath,
         .files = &.{
-            "bzip2.cpp",
             "file_descriptor.cpp",
-            "gzip.cpp",
             "mapped_file.cpp",
-            "zlib.cpp",
-            "zstd.cpp",
-            "lzma.cpp",
         },
         .flags = cxxFlags,
     });
+
+    if (checkSystemLibrary(obj, "z") or (b.option(bool, "zlib", "Enable zlib in boost.iostreams (default: false)") orelse false)) {
+        obj.root_module.linkSystemLibrary("z", .{});
+        obj.root_module.addCSourceFiles(.{
+            .root = iostreamPath,
+            .files = &.{
+                "gzip.cpp",
+                "zlib.cpp",
+            },
+            .flags = cxxFlags,
+        });
+    }
+    if (checkSystemLibrary(obj, "bz2") or (b.option(bool, "bzip2", "Enable bzip2 in boost.iostreams (default: false)") orelse false)) {
+        obj.root_module.linkSystemLibrary("bz2", .{});
+        obj.root_module.addCSourceFiles(.{
+            .root = iostreamPath,
+            .files = &.{"bzip2.cpp"},
+            .flags = cxxFlags,
+        });
+    }
+    if (checkSystemLibrary(obj, "lzma") or (b.option(bool, "lzma", "Enable lzma in boost.iostreams (default: false)") orelse false)) {
+        obj.root_module.linkSystemLibrary("lzma", .{});
+        obj.root_module.addCSourceFiles(.{
+            .root = iostreamPath,
+            .files = &.{"lzma.cpp"},
+            .flags = cxxFlags,
+        });
+    }
+    if (checkSystemLibrary(obj, "zstd") or (b.option(bool, "zstd", "Enable zstd in boost.iostreams (default: false)") orelse false)) {
+        obj.root_module.linkSystemLibrary("zstd", .{});
+        obj.root_module.addCSourceFiles(.{
+            .root = iostreamPath,
+            .files = &.{"zstd.cpp"},
+            .flags = cxxFlags,
+        });
+    }
 }
 
 fn buildLog(b: *std.Build, obj: *std.Build.Step.Compile) void {
@@ -1045,6 +1076,7 @@ fn buildPython(b: *std.Build, obj: *std.Build.Step.Compile) void {
 fn buildWave(b: *std.Build, obj: *std.Build.Step.Compile) void {
     const wavePath = (b.lazyDependency("wave", .{}) orelse return).path("src");
 
+    obj.root_module.addCMacro("BOOST_WAVE_SUPPORT_THREADING", "0");
     obj.root_module.addCSourceFiles(.{
         .root = wavePath,
         .files = &.{
